@@ -21,6 +21,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
 
     steps:
     - name: Checkout v2rayNG repository
@@ -39,13 +41,10 @@ jobs:
         
     - name: Install NDK
       run: |
-        echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+        echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
           --channel=0 \
-          --install "ndk;30.0.16248370"
-        echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
-        sed -i '10i\
-        \
-            ndkVersion = "30.0.16248370"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
+          --install "ndk;$NDK_VERSION"
+        echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> $GITHUB_ENV
 
     - name: Restore Android Symlinks
       run: |
@@ -120,8 +119,8 @@ jobs:
         cd ${{ github.workspace }}/V2rayNG
         chmod 755 gradlew
         sed -i 's/org.gradle.jvmargs=-Xmx2048m -XX:MaxPermSize=512m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/org.gradle.jvmargs=-Xmx2048m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/' gradle.properties
-        ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ env.KEYSTOREPASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.ALIAS }} -Pandroid.injected.signing.key.password=${{ env.KEYPASSWORD }}
-
+        ./gradlew licenseFdroidReleaseReport -PNDK_VERSION="$NDK_VERSION"
+        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ env.KEYSTOREPASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.ALIAS }} -Pandroid.injected.signing.key.password=${{ env.KEYPASSWORD }}
     - name: List APK files
       run: |
         find ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/ -type f -exec du -h {} \;
